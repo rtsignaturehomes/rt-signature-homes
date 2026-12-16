@@ -31,6 +31,28 @@ function showStatus(form: HTMLFormElement, message: string) {
   status.textContent = message;
 }
 
+declare global {
+  interface Window {
+    GPortalForm?: {
+      send(values: Record<string, string>, formName?: string): void;
+      tap(label: string, place?: string): void;
+      booked(label?: string): void;
+    };
+  }
+}
+
+// G Portal (GS Marketing): consultation forms are sent by this file, so they carry
+// data-gp-ignore and the lead is reported here, only after the send succeeded.
+function reportToGPortal(values: Record<string, string>) {
+  try {
+    const clean: Record<string, string> = {};
+    for (const [key, value] of Object.entries(values)) if (value) clean[key] = value;
+    window.GPortalForm?.send(clean, "Consultation form");
+  } catch {
+    // tracking must never affect the form
+  }
+}
+
 async function submitConsultation(form: HTMLFormElement) {
   const submissionId = form.dataset.submissionId || crypto.randomUUID();
   form.dataset.submissionId = submissionId;
@@ -131,6 +153,21 @@ async function submitConsultation(form: HTMLFormElement) {
     console.error("Consultation API request failed", error);
   }
 
+  if (result.leadId || netlifyAccepted) {
+    reportToGPortal({
+      name: payload.name,
+      phone: payload.phone,
+      email: payload.email,
+      zip: payload.zip,
+      address: payload.propertyAddress,
+      service: payload.projectType,
+      budget: payload.budget,
+      timing: payload.timing,
+      preferredContact: payload.preferredContact,
+      message: payload.message,
+    });
+  }
+
   if (result.leadId) {
     window.location.assign(`/thank-you/?ref=${encodeURIComponent(result.leadId)}`);
     return;
@@ -148,6 +185,7 @@ export function SiteBehavior({ mobileNav }: { mobileNav: string }) {
     document.querySelectorAll<HTMLFormElement>(".consultation-form").forEach((form) => {
       form.dataset.startedAt = String(startedAt);
       form.removeAttribute("action");
+      form.setAttribute("data-gp-ignore", "");
     });
 
     const onClick = (event: MouseEvent) => {
