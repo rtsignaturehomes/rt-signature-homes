@@ -7,6 +7,7 @@ import { innerHtml, loadChrome } from "../lib/content";
 import { SITE_URL } from "../lib/site";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import Script from "next/script";
 import "./globals.css";
 import "../styles/site.css";
 
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ReviewWidget />
         <GoogleReviews />
         <Tracking />
+        <Script id="g-portal" src="https://portal.gsmarketingroup.com/api/portal/form?k=vcBUnS-41QVDXjyMsjqfR46L" strategy="afterInteractive" />
       </body>
     </html>
   );
